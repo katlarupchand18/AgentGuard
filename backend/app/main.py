@@ -1,11 +1,15 @@
 from fastapi import FastAPI
 
 from app.api.routes.health import router as health_router
+from app.core.config import get_settings
+
+settings = get_settings()
 
 app = FastAPI(
-    title="AgentGuard API",
+    title=settings.app_name + " API",
     description="AI Agent Reliability and Observability Platform",
-    version="0.1.0",
+    version=settings.app_version,
+    debug=settings.debug,
 )
 
 app.include_router(health_router)
