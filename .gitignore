@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Database
+*.db
+*.sqlite3
+
+# Frontend
+node_modules/
+.next/
+out/
+
+# MLflow
+mlruns/
+artifacts/
+
+# OS
+.DS_Store
+
+# Logs
+*.log
