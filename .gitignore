@@ -27,4 +27,6 @@ artifacts/
 .DS_Store
 
 # Logs
-*.log
+*.log# Local database files
+*.db-shm
+*.db-wal

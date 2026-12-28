@@ -1,8 +1,11 @@
+from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.orm import Session
 
 from app.core.execution import AgentExecution, ExecutionStatus
-from app.core.registry import ExecutionRegistry
+from app.db.database import get_db
+from app.repositories.execution_repository import ExecutionRepository
 from app.schemas.execution import (
     CreateExecutionRequest,
     ExecutionResponse,
@@ -11,7 +14,9 @@ from app.schemas.execution import (
 
 router = APIRouter(prefix="/executions", tags=["Executions"])
 
-registry = ExecutionRegistry()
+repository = ExecutionRepository()
+
+DatabaseSession = Annotated[Session, Depends(get_db)]
 
 
 @router.post(
@@ -21,32 +26,37 @@ registry = ExecutionRegistry()
 )
 def create_execution(
     request: CreateExecutionRequest,
-) -> AgentExecution:
+    db: DatabaseSession,
+):
     execution = AgentExecution(agent_name=request.agent_name)
-    registry.register(execution)
-    return execution
+    return repository.create(db, execution)
 
 
 @router.get("", response_model=list[ExecutionResponse])
-def list_executions() -> list[AgentExecution]:
-    return registry.list_all()
+def list_executions(db: DatabaseSession):
+    return repository.list_all(db)
 
 
 @router.get("/stats", response_model=ExecutionStatsResponse)
-def get_execution_stats() -> ExecutionStatsResponse:
-    executions = registry.list_all()
+def get_execution_stats(db: DatabaseSession):
+    running = repository.count_by_status(db, ExecutionStatus.RUNNING)
+    completed = repository.count_by_status(db, ExecutionStatus.COMPLETED)
+    failed = repository.count_by_status(db, ExecutionStatus.FAILED)
 
     return ExecutionStatsResponse(
-        total=len(executions),
-        running=sum(e.status == ExecutionStatus.RUNNING for e in executions),
-        completed=sum(e.status == ExecutionStatus.COMPLETED for e in executions),
-        failed=sum(e.status == ExecutionStatus.FAILED for e in executions),
+        total=running + completed + failed,
+        running=running,
+        completed=completed,
+        failed=failed,
     )
 
 
 @router.get("/{execution_id}", response_model=ExecutionResponse)
-def get_execution(execution_id: str) -> AgentExecution:
-    execution = registry.get(execution_id)
+def get_execution(
+    execution_id: str,
+    db: DatabaseSession,
+):
+    execution = repository.get(db, execution_id)
 
     if execution is None:
         raise HTTPException(
